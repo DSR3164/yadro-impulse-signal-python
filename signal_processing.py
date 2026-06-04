@@ -33,9 +33,8 @@ def sin_generator(frequency:float, seconds:float = 1, fs:float = 1000, phase:flo
     t = np.linspace(0, seconds, num_samples, endpoint=False)
     return np.sin(2 * np.pi * frequency * t + phase)
 
-def edge_crop(signal, frequency: float, fs: float = 3000):
+def edge_crop(signal, frequency: float, fs: float = 3000, cut:int = 4):
     period = fs / frequency
-    cut = 4
     num_periods = int((len(signal) - 2 * cut * period) // period)
     if num_periods % 2 != 0:
         num_periods -= 1
@@ -64,14 +63,15 @@ def fir_lpf_blackman_harris(L: int = 21, f_c: float = 0.25):
 
 def interpolate(sin_signal, target_f, fs:float = 1000):
     up_coef = 3
-    new_fs = int(fs * up_coef)
+    new_fs = fs * up_coef
     h_len = 101
     cutoff =  0.5 / up_coef # target_f / fs / up_coef
 
     upsampled = np.zeros(len(sin_signal) * up_coef)
     upsampled[::up_coef] = sin_signal
 
-    spectrum("Upsampled", upsampled, new_fs)
+    show("Upsampled time", edge_crop(upsampled, target_f, new_fs))
+    spectrum("Upsampled", edge_crop(upsampled, target_f, new_fs, 6), new_fs)
     h = fir_lpf_blackman_harris(h_len, cutoff)
     h *= up_coef / np.sum(h)
     show("H", h, is_time=False)
@@ -92,7 +92,7 @@ def decimate(sin_signal, coef: int = 3, fs: float = 1000):
     filtered = np.convolve(sin_signal, h, mode='same')
     return filtered[::coef]
 
-def show(label:str, signal, fs=1000, is_time:bool = True):
+def show(label:str, signal, fs=1000, samples:int = 0,is_time:bool = True):
     plt.figure(figsize = [12, 4], dpi=100)
     if (is_time):
         time = np.arange(len(signal)) / fs
@@ -101,13 +101,16 @@ def show(label:str, signal, fs=1000, is_time:bool = True):
     else:
         plt.plot(signal, label=f"{label}")
         plt.xlabel("Samples")
+    if (samples != 0):
+        plt.xlim([0, samples/fs])
     plt.grid()
     plt.ylabel("Magnitude")
     plt.tight_layout()
     plt.savefig(f'docs/{label}')
+
     return
 
-def spectrum(label:str, signal, fs=1000):
+def spectrum(label:str, signal, fs:float=1000):
     N = len(signal)
     F = (np.fft.fftshift(np.fft.fft(signal)) / N) * 2
     X = np.fft.fftshift(np.fft.fftfreq(len(signal), 1/fs))
@@ -162,26 +165,30 @@ plt.tight_layout()
 plt.savefig('docs/Error_vs_Frequency')
 
 f_base = 100
+fs_base = 1000
+fs_dec = fs_base / 3
+periods_cutoff = 12
 
-sin = sin_generator(f_base)
+sin = sin_generator(f_base, seconds=3)
 dec = decimate(sin)
-inter = interpolate(dec, f_base)
+inter = interpolate(dec, f_base, fs_dec)
 
 dec = edge_crop(dec, f_base)
-sin = edge_crop(sin, f_base)
-inter = edge_crop(inter, f_base)
+sin = edge_crop(sin, f_base, fs_base, periods_cutoff)
+inter = edge_crop(inter, f_base, fs_base, periods_cutoff)
 
 sin, inter = sync(sin, inter)
 
 error = sin - inter
 
-show("Errors", error)
+show("Errors", error, samples=100)
 
 spectrum("Original sin spectrum", sin)
 spectrum("Interpolated sin spectrum", inter)
-spectrum("Decimated sin spectrum", dec, 500)
+spectrum("Decimated sin spectrum", edge_crop(dec, f_base), fs_dec)
 
-show("Original sin", sin)
-show("Interpolated sin", inter)
+show("Decimated sin", dec, samples=100)
+show("Original sin", sin, samples=100)
+show("Interpolated sin", inter, samples=100)
 
 # plt.show()
