@@ -4,3 +4,18 @@
 !requirements.txt
 !README.md
 !.gitignore
+
+!docs
+!docs/Original\ sin.png
+!docs/Decimated\ sin.png
+!docs/Interpolated\ sin.png
+
+!docs/Original\ sin\ spectrum.png
+!docs/Decimated\ sin\ spectrum.png
+!docs/Interpolated\ sin\ spectrum.png
+
+!docs/Upsampled.png
+!docs/Errors.png
+!docs/H.png
+!docs/H\ Spectrum.png
+!docs/Error_vs_Frequency.png
